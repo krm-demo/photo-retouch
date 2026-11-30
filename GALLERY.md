@@ -1,6 +1,6 @@
 # Before / after
 
-22 photos. Left — original (`done/`), right — retouched (`outbox/`). Click a picture to open it in full resolution.
+26 photos. Left — original (`done/`), right — retouched (`outbox/`). Click a picture to open it in full resolution.
 
 <table>
 <tr><th>Before</th><th>After</th></tr>
@@ -10,10 +10,18 @@
 <tr><td><a href="done/IMG_20261129_213041_809.jpg"><img src="done/IMG_20261129_213041_809.jpg" width="420"></a></td><td><a href="outbox/IMG_20261129_213041_809-retouch.jpg"><img src="outbox/IMG_20261129_213041_809-retouch.jpg" width="420"></a></td></tr>
 <tr><td colspan="2"><code>IMG_20261129_213042_028</code></td></tr>
 <tr><td><a href="done/IMG_20261129_213042_028.jpg"><img src="done/IMG_20261129_213042_028.jpg" width="420"></a></td><td><a href="outbox/IMG_20261129_213042_028-retouch.jpg"><img src="outbox/IMG_20261129_213042_028-retouch.jpg" width="420"></a></td></tr>
+<tr><td colspan="2"><code>IMG_20261129_213042_060</code> · own instruction</td></tr>
+<tr><td><a href="done/IMG_20261129_213042_060.jpg"><img src="done/IMG_20261129_213042_060.jpg" width="420"></a></td><td><a href="outbox/IMG_20261129_213042_060-retouch.jpg"><img src="outbox/IMG_20261129_213042_060-retouch.jpg" width="420"></a></td></tr>
 <tr><td colspan="2"><code>IMG_20261129_213042_095</code></td></tr>
 <tr><td><a href="done/IMG_20261129_213042_095.jpg"><img src="done/IMG_20261129_213042_095.jpg" width="420"></a></td><td><a href="outbox/IMG_20261129_213042_095-retouch.jpg"><img src="outbox/IMG_20261129_213042_095-retouch.jpg" width="420"></a></td></tr>
+<tr><td colspan="2"><code>IMG_20261129_213042_285</code> · own instruction</td></tr>
+<tr><td><a href="done/IMG_20261129_213042_285.jpg"><img src="done/IMG_20261129_213042_285.jpg" width="420"></a></td><td><a href="outbox/IMG_20261129_213042_285-retouch.jpg"><img src="outbox/IMG_20261129_213042_285-retouch.jpg" width="420"></a></td></tr>
 <tr><td colspan="2"><code>IMG_20261129_213236_623</code></td></tr>
 <tr><td><a href="done/IMG_20261129_213236_623.jpg"><img src="done/IMG_20261129_213236_623.jpg" width="420"></a></td><td><a href="outbox/IMG_20261129_213236_623-retouch.jpg"><img src="outbox/IMG_20261129_213236_623-retouch.jpg" width="420"></a></td></tr>
+<tr><td colspan="2"><code>IMG_20261129_213237_283</code> · own instruction</td></tr>
+<tr><td><a href="done/IMG_20261129_213237_283.jpg"><img src="done/IMG_20261129_213237_283.jpg" width="420"></a></td><td><a href="outbox/IMG_20261129_213237_283-retouch.jpg"><img src="outbox/IMG_20261129_213237_283-retouch.jpg" width="420"></a></td></tr>
+<tr><td colspan="2"><code>IMG_20261129_213237_315</code> · own instruction</td></tr>
+<tr><td><a href="done/IMG_20261129_213237_315.jpg"><img src="done/IMG_20261129_213237_315.jpg" width="420"></a></td><td><a href="outbox/IMG_20261129_213237_315-retouch.jpg"><img src="outbox/IMG_20261129_213237_315-retouch.jpg" width="420"></a></td></tr>
 <tr><td colspan="2"><code>IMG_20261129_213257_129</code></td></tr>
 <tr><td><a href="done/IMG_20261129_213257_129.jpg"><img src="done/IMG_20261129_213257_129.jpg" width="420"></a></td><td><a href="outbox/IMG_20261129_213257_129-retouch.jpg"><img src="outbox/IMG_20261129_213257_129-retouch.jpg" width="420"></a></td></tr>
 <tr><td colspan="2"><code>IMG_20261129_213257_264</code></td></tr>
