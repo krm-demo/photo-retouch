@@ -9,7 +9,8 @@ For every image in inbox/:
     stay untouched (see scripts/mouth.py); Gemini's full image is kept in
     outbox/raw/ for comparison;
   * the result is saved as outbox/<name>-retouch.jpg with the original EXIF;
-  * the original (and its .txt) is moved to done/.
+  * inbox/<name>.face ("x y", fractions) optionally points at the face to fix;
+  * the original (and its .txt/.face) is moved to done/.
 
 Environment:
   GEMINI_API_KEY      required, from https://aistudio.google.com
@@ -112,7 +113,12 @@ def retouch(client: genai.Client, photo: Path, refs: list[Image.Image]) -> bool:
         if not raw.exists():
             edited.save(raw, "JPEG", quality=92)
         from mouth import keep_face  # heavy import only when needed
-        edited, note = keep_face(original, edited)
+        hint = None
+        face = photo.with_suffix(".face")
+        if face.exists():  # "x y" as fractions of width/height: whose mouth to fix
+            x, y = (float(v) for v in face.read_text().split()[:2])
+            hint = (x, y)
+        edited, note = keep_face(original, edited, hint=hint)
     out = OUTBOX / f"{photo.stem}-retouch.jpg"
     kwargs = {"quality": 93}
     if exif:
@@ -157,9 +163,9 @@ def main() -> int:
             ok = False
         if ok:
             shutil.move(photo, DONE / photo.name)
-            txt = photo.with_suffix(".txt")
-            if txt.exists():
-                shutil.move(txt, DONE / txt.name)
+            for side in (photo.with_suffix(".txt"), photo.with_suffix(".face")):
+                if side.exists():
+                    shutil.move(side, DONE / side.name)
         else:
             failed += 1
     print(f"done: {len(photos) - failed} ok, {failed} failed (failed ones stay in inbox/)")

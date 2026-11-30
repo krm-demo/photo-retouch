@@ -1,5 +1,7 @@
 # photo-retouch
 
+**👉 [Before / after gallery](GALLERY.md)**
+
 Retouch photos with Gemini straight from GitHub: drop photos into `inbox/` → a couple of minutes later the results are in `outbox/`.
 An example of Claude and Gemini working together: Claude writes and maintains this repository, Gemini ("Nano Banana") does the image editing.
 

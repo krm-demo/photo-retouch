@@ -90,12 +90,32 @@ def _mouths(rgb: np.ndarray) -> list[np.ndarray]:
     return mouths
 
 
-def keep_face(original: Image.Image, edited: Image.Image, pad: int = 2) -> tuple[Image.Image, str]:
-    """Return the original photo with only the mouth interior taken from `edited`."""
+def _paste_ellipse(orig: np.ndarray, edit: np.ndarray, cx: float, cy: float) -> Image.Image:
+    h, w = orig.shape[:2]
+    rx, ry = max(6, int(0.028 * w)), max(4, int(0.018 * w))
+    mask = np.zeros((h, w), np.uint8)
+    cv2.ellipse(mask, (int(cx), int(cy)), (rx, ry), 0, 0, 360, 255, -1)
+    alpha = cv2.GaussianBlur(mask.astype(np.float32) / 255, (0, 0), max(1.5, rx / 4))[..., None]
+    return Image.fromarray((orig * (1 - alpha) + edit * alpha).clip(0, 255).astype(np.uint8))
+
+
+def keep_face(original: Image.Image, edited: Image.Image, pad: int = 2,
+              hint: tuple[float, float] | None = None) -> tuple[Image.Image, str]:
+    """Return the original photo with only the mouth interior taken from `edited`.
+
+    `hint` = (x, y) as fractions of width/height: the mouth of the person to fix.
+    Without a hint, the mouth that Gemini changed the most is used.
+    """
     orig = np.array(original.convert("RGB"))
     edit = np.array(edited.convert("RGB").resize(original.size, Image.LANCZOS))
 
     mouths_o = _mouths(orig)
+    if hint is not None:
+        hx, hy = hint[0] * orig.shape[1], hint[1] * orig.shape[0]
+        near = [p for p in mouths_o if np.hypot(*(p.mean(axis=0) - (hx, hy))) < 0.06 * orig.shape[1]]
+        if not near:
+            return _paste_ellipse(orig, edit, hx, hy), "hint: face not detected, pasted ellipse around hint"
+        mouths_o = [min(near, key=lambda p: np.hypot(*(p.mean(axis=0) - (hx, hy))))]
     if not mouths_o:
         return edited, "no face found — kept Gemini's full image"
     mouths_e = _mouths(edit)
