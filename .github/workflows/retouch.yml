@@ -26,12 +26,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install --quiet google-genai pillow pillow-heif
+      - run: pip install --quiet google-genai pillow pillow-heif mediapipe
 
       - name: Retouch inbox/ with Gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
+          GEMINI_IMAGE_SIZE: ${{ vars.GEMINI_IMAGE_SIZE }}
+          KEEP_FACE: ${{ vars.KEEP_FACE }}
         run: python scripts/retouch.py
 
       - name: Commit results

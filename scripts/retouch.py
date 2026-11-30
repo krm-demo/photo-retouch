@@ -2,13 +2,20 @@
 
 For every image in inbox/:
   * the instruction is inbox/<name>.txt if it exists, otherwise prompt.md;
-  * the result is saved as outbox/<name>-retouch.jpg (original EXIF, incl. the
-    capture date, is copied over);
+  * images in reference/ (if any) are sent along as references of the same
+    person, e.g. older photos showing his natural tooth colour;
+  * with KEEP_FACE on (default), only the inside of the mouth is taken from
+    Gemini's image and pasted into the original, so lips, smile and expression
+    stay untouched (see scripts/mouth.py); Gemini's full image is kept in
+    outbox/raw/ for comparison;
+  * the result is saved as outbox/<name>-retouch.jpg with the original EXIF;
   * the original (and its .txt) is moved to done/.
 
 Environment:
   GEMINI_API_KEY      required, from https://aistudio.google.com
-  GEMINI_IMAGE_MODEL  optional, default gemini-3.1-flash-image
+  GEMINI_IMAGE_MODEL  optional, default gemini-3-pro-image
+  GEMINI_IMAGE_SIZE   optional, 1K / 2K / 4K, default 2K
+  KEEP_FACE           optional, "0" to keep Gemini's full image
 """
 from __future__ import annotations
 
@@ -29,10 +36,19 @@ except ImportError:
     pass
 
 ROOT = Path(__file__).resolve().parent.parent
-INBOX, OUTBOX, DONE = ROOT / "inbox", ROOT / "outbox", ROOT / "done"
+INBOX, OUTBOX, DONE, REFS = ROOT / "inbox", ROOT / "outbox", ROOT / "done", ROOT / "reference"
+RAW = OUTBOX / "raw"
 DEFAULT_PROMPT = ROOT / "prompt.md"
-MODEL = os.environ.get("GEMINI_IMAGE_MODEL") or "gemini-3.1-flash-image"  # empty repo var -> default
+MODEL = os.environ.get("GEMINI_IMAGE_MODEL") or "gemini-3-pro-image"  # empty repo var -> default
+IMAGE_SIZE = os.environ.get("GEMINI_IMAGE_SIZE") or "2K"
+KEEP_FACE = (os.environ.get("KEEP_FACE") or "1") != "0"
 EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
+
+
+def images_in(folder: Path) -> list[Path]:
+    if not folder.exists():
+        return []
+    return sorted(p for p in folder.iterdir() if p.suffix.lower() in EXTS)
 
 
 def prompt_for(photo: Path) -> str:
@@ -41,27 +57,61 @@ def prompt_for(photo: Path) -> str:
     return src.read_text(encoding="utf-8").strip()
 
 
-def retouch(client: genai.Client, photo: Path) -> bool:
-    original = Image.open(photo)
-    exif = original.info.get("exif")
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=[prompt_for(photo), ImageOps.exif_transpose(original)],
-        config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
+def load(path: Path, max_side: int | None = None) -> Image.Image:
+    img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+    if max_side:
+        img.thumbnail((max_side, max_side))
+    return img
+
+
+def ask_gemini(client: genai.Client, prompt: str, photo: Image.Image,
+               refs: list[Image.Image]) -> Image.Image | None:
+    contents: list = [prompt, "PHOTO TO EDIT:", photo]
+    if refs:
+        contents.append(
+            "REFERENCE PHOTOS of the same man, taken years ago. Use them ONLY to see the natural "
+            "colour and look of his own teeth; do not copy anything else from them:")
+        contents.extend(refs)
+    config = types.GenerateContentConfig(
+        response_modalities=["IMAGE"],
+        image_config=types.ImageConfig(image_size=IMAGE_SIZE),
     )
+    try:
+        response = client.models.generate_content(model=MODEL, contents=contents, config=config)
+    except Exception as e:
+        if "image_size" not in str(e) and "imageSize" not in str(e):
+            raise
+        # the model does not support image_size -> retry with defaults
+        response = client.models.generate_content(
+            model=MODEL, contents=contents,
+            config=types.GenerateContentConfig(response_modalities=["IMAGE"]))
     for cand in response.candidates or []:
         for part in (cand.content.parts if cand.content else []) or []:
             if part.inline_data and part.inline_data.data:
-                result = Image.open(io.BytesIO(part.inline_data.data)).convert("RGB")
-                out = OUTBOX / f"{photo.stem}-retouch.jpg"
-                kwargs = {"quality": 92}
-                if exif:
-                    kwargs["exif"] = exif
-                result.save(out, "JPEG", **kwargs)
-                print(f"  ✓ {out.relative_to(ROOT)}  ({result.width}x{result.height})")
-                return True
+                return Image.open(io.BytesIO(part.inline_data.data)).convert("RGB")
     print(f"  ✗ model returned no image: {getattr(response, 'text', '')!r}")
-    return False
+    return None
+
+
+def retouch(client: genai.Client, photo: Path, refs: list[Image.Image]) -> bool:
+    exif = Image.open(photo).info.get("exif")
+    original = load(photo)
+    edited = ask_gemini(client, prompt_for(photo), original, refs)
+    if edited is None:
+        return False
+    note = "full Gemini image"
+    if KEEP_FACE:
+        RAW.mkdir(parents=True, exist_ok=True)
+        edited.save(RAW / f"{photo.stem}-gemini.jpg", "JPEG", quality=90)
+        from mouth import keep_face  # heavy import only when needed
+        edited, note = keep_face(original, edited)
+    out = OUTBOX / f"{photo.stem}-retouch.jpg"
+    kwargs = {"quality": 93}
+    if exif:
+        kwargs["exif"] = exif
+    edited.save(out, "JPEG", **kwargs)
+    print(f"  ✓ {out.relative_to(ROOT)}  ({edited.width}x{edited.height}; {note})")
+    return True
 
 
 def main() -> int:
@@ -70,28 +120,30 @@ def main() -> int:
         return 1
     OUTBOX.mkdir(exist_ok=True)
     DONE.mkdir(exist_ok=True)
-    photos = sorted(p for p in INBOX.iterdir() if p.suffix.lower() in EXTS)
+    photos = images_in(INBOX)
     if not photos:
         print("inbox/ is empty — nothing to do.")
         return 0
+    refs = [load(p, 1536) for p in images_in(REFS)[:3]]
     client = genai.Client()
+    print(f"model: {MODEL}, size: {IMAGE_SIZE}, keep face: {KEEP_FACE}, references: {len(refs)}")
     try:
         image_models = sorted(m.name for m in client.models.list() if "image" in m.name)
-        print(f"model in use: {MODEL}")
         print("image models available:", ", ".join(image_models) or "(none listed)")
     except Exception as e:
         print(f"could not list models: {e}")
+
     failed = 0
-    for photo in photos:
+    for i, photo in enumerate(photos):
         print(f"• {photo.name}")
         try:
-            ok = retouch(client, photo)
+            ok = retouch(client, photo, refs)
         except Exception as e:  # network, quota, safety block ...
             msg = str(e)
             if "RESOURCE_EXHAUSTED" in msg or " 429" in msg:
-                print("  ✗ quota exceeded (429). Free tier has no image quota: enable billing for the")
-                print("    key's project in AI Studio, then re-run. Stopping to avoid more failed calls.")
-                failed += len(photos) - photos.index(photo)
+                print("  ✗ quota exceeded (429): check billing/credits for the key's project in AI Studio.")
+                print("    Stopping to avoid more failed calls.")
+                failed += len(photos) - i
                 break
             print(f"  ✗ {type(e).__name__}: {msg[:300]}")
             ok = False
