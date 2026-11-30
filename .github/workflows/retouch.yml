@@ -26,7 +26,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install --quiet google-genai pillow pillow-heif mediapipe
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgles2 libgl1 > /dev/null
+          pip install --quiet google-genai pillow pillow-heif mediapipe
 
       - name: Retouch inbox/ with Gemini
         env:

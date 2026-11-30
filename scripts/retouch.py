@@ -96,13 +96,21 @@ def ask_gemini(client: genai.Client, prompt: str, photo: Image.Image,
 def retouch(client: genai.Client, photo: Path, refs: list[Image.Image]) -> bool:
     exif = Image.open(photo).info.get("exif")
     original = load(photo)
-    edited = ask_gemini(client, prompt_for(photo), original, refs)
+    raw = RAW / f"{photo.stem}-gemini.jpg"
+    if KEEP_FACE and raw.exists():
+        # Gemini already answered for this photo (e.g. post-processing changed): reuse, don't pay twice.
+        # Delete outbox/raw/<name>-gemini.jpg to force a new Gemini call.
+        edited = Image.open(raw).convert("RGB")
+        print(f"  reusing {raw.relative_to(ROOT)}")
+    else:
+        edited = ask_gemini(client, prompt_for(photo), original, refs)
     if edited is None:
         return False
     note = "full Gemini image"
     if KEEP_FACE:
         RAW.mkdir(parents=True, exist_ok=True)
-        edited.save(RAW / f"{photo.stem}-gemini.jpg", "JPEG", quality=90)
+        if not raw.exists():
+            edited.save(raw, "JPEG", quality=92)
         from mouth import keep_face  # heavy import only when needed
         edited, note = keep_face(original, edited)
     out = OUTBOX / f"{photo.stem}-retouch.jpg"
