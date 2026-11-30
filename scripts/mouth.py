@@ -43,12 +43,51 @@ def _get_landmarker():
     return _landmarker
 
 
+def _detect(rgb: np.ndarray) -> list[list]:
+    result = _get_landmarker().detect(mp.Image(image_format=mp.ImageFormat.SRGB,
+                                               data=np.ascontiguousarray(rgb)))
+    return result.face_landmarks
+
+
 def _mouths(rgb: np.ndarray) -> list[np.ndarray]:
-    """Inner-lip polygons (N x 2, pixel coords) for every face found."""
+    """Inner-lip polygons (N x 2, pixel coords) for every face found.
+
+    The landmarker's face detector is short-range: small faces in a wide shot
+    are missed. So we also scan overlapping, upscaled windows and map the
+    landmarks back, keeping only faces that lie fully inside their window.
+    """
     h, w = rgb.shape[:2]
-    result = _get_landmarker().detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
-    return [np.array([[f[i].x * w, f[i].y * h] for i in INNER_LIPS], np.float32)
-            for f in result.face_landmarks]
+    found: list[tuple[float, np.ndarray]] = []  # (window size, polygon)
+    side = min(h, w)
+    for win in (None, side // 2, side // 3, side // 4):
+        if win is None:
+            boxes = [(0, 0, w, h)]
+        else:
+            step = max(1, win // 2)
+            boxes = [(x, y, win, win)
+                     for y in range(0, max(1, h - win) + 1, step)
+                     for x in range(0, max(1, w - win) + 1, step)]
+        for x0, y0, cw, ch in boxes:
+            crop = rgb[y0:y0 + ch, x0:x0 + cw]
+            scale = 768 / max(cw, ch)
+            if scale > 1:
+                crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+            for face in _detect(crop):
+                xs = [p.x for p in face]
+                ys = [p.y for p in face]
+                if win is not None and (min(xs) < 0.02 or min(ys) < 0.02 or max(xs) > 0.98 or max(ys) > 0.98):
+                    continue  # face cut by the window edge
+                poly = np.array([[x0 + face[i].x * cw, y0 + face[i].y * ch] for i in INNER_LIPS], np.float32)
+                found.append((cw, poly))
+    # de-duplicate: the same mouth seen in several windows -> keep the one from the smallest window
+    found.sort(key=lambda t: t[0])
+    mouths: list[np.ndarray] = []
+    for _, poly in found:
+        c = poly.mean(axis=0)
+        width = max(4.0, float(np.ptp(poly[:, 0])))
+        if all(np.linalg.norm(c - m.mean(axis=0)) > 0.5 * width for m in mouths):
+            mouths.append(poly)
+    return mouths
 
 
 def keep_face(original: Image.Image, edited: Image.Image, pad: int = 2) -> tuple[Image.Image, str]:
