@@ -1,33 +1,33 @@
 # photo-retouch
 
-Ретушь фото через Gemini по команде из GitHub: кинул фото в `inbox/` → через пару минут результат в `outbox/`.
-Пример совместной работы: Claude пишет и чинит этот репозиторий, Gemini («Nano Banana») рисует.
+Retouch photos with Gemini straight from GitHub: drop photos into `inbox/` → a couple of minutes later the results are in `outbox/`.
+An example of Claude and Gemini working together: Claude writes and maintains this repository, Gemini ("Nano Banana") does the image editing.
 
-> ⚠️ Репозиторий **публичный**: всё, что лежит в `inbox/`, `outbox/` и `done/`, видно всем.
-> Для личных и семейных фото (особенно с детьми) сначала сделайте его приватным:
+> ⚠️ This repository is **public**: everything in `inbox/`, `outbox/` and `done/` is visible to anyone.
+> For personal or family photos make it private first:
 > **Settings → General → Danger Zone → Change visibility → Private**.
 
-## Как пользоваться
+## Usage
 
-1. Откройте папку `inbox/` → **Add file → Upload files** → перетащите фото (с телефона — через браузер) → **Commit changes**.
-2. Подождите 1–3 минуты (вкладка **Actions** → `retouch`).
-3. Готовые фото — в `outbox/` с суффиксом `-retouch.jpg` (дата съёмки сохраняется). Оригиналы переезжают в `done/`.
+1. Open `inbox/` → **Add file → Upload files** → drop the photos (works from a phone browser too) → **Commit changes**.
+2. Wait 1–3 minutes (**Actions** tab → `retouch`).
+3. The results land in `outbox/` as `<name>-retouch.jpg` (the original EXIF, including the capture date, is kept). Originals move to `done/`.
 
-Что сделать с фото — написано в [`prompt.md`](prompt.md). Чтобы дать отдельное задание одному фото,
-положите рядом в `inbox/` текстовый файл с тем же именем: `IMG_123.jpg` + `IMG_123.txt`.
+The instruction for Gemini lives in [`prompt.md`](prompt.md). To give a single photo its own instruction,
+put a text file with the same name next to it in `inbox/`: `IMG_123.jpg` + `IMG_123.txt`.
 
-Фото, которые не удалось обработать, остаются в `inbox/` — запустите заново: **Actions → retouch → Run workflow**.
+Photos that failed stay in `inbox/` — re-run with **Actions → retouch → Run workflow**.
 
-## Настройка (один раз)
+## Setup (once)
 
-- **Settings → Secrets and variables → Actions → Secrets → New repository secret**
-  `GEMINI_API_KEY` = ключ из [Google AI Studio](https://aistudio.google.com) (**Get API key**).
-- Необязательно: там же во вкладке **Variables** — `GEMINI_IMAGE_MODEL`, если нужна другая модель
-  (по умолчанию `gemini-2.5-flash-image`).
+- **Settings → Secrets and variables → Actions → Secrets → New repository secret**:
+  `GEMINI_API_KEY` = a key from [Google AI Studio](https://aistudio.google.com) (🔑 → **Create API key**).
+- Optional, same page, **Variables** tab: `GEMINI_IMAGE_MODEL` to use another model
+  (default `gemini-2.5-flash-image`; every run prints the image models available to your key).
 
-## Как устроено
+## How it works
 
-- `.github/workflows/retouch.yml` — запускается при добавлении файлов в `inbox/` или вручную.
-- `scripts/retouch.py` — отправляет каждое фото + задание в Gemini API, сохраняет ответ, переносит оригинал.
-- Стоимость — по тарифам Gemini API за сгенерированное изображение (несколько центов за фото).
-- Модель может вернуть фото в меньшем разрешении, чем оригинал; генеративная ретушь иногда слегка меняет лицо — результат стоит проверить глазами.
+- `.github/workflows/retouch.yml` runs on every push that touches `inbox/`, or manually.
+- `scripts/retouch.py` sends each photo plus its instruction to the Gemini API, saves the returned image and moves the original.
+- Cost: Gemini API pricing per generated image (a few cents per photo).
+- The model may return a lower resolution than the original, and generative retouching can subtly alter a face — check the results.

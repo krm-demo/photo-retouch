@@ -31,7 +31,7 @@ except ImportError:
 ROOT = Path(__file__).resolve().parent.parent
 INBOX, OUTBOX, DONE = ROOT / "inbox", ROOT / "outbox", ROOT / "done"
 DEFAULT_PROMPT = ROOT / "prompt.md"
-MODEL = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
+MODEL = os.environ.get("GEMINI_IMAGE_MODEL") or "gemini-2.5-flash-image"  # empty repo var -> default
 EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 
 
@@ -75,6 +75,12 @@ def main() -> int:
         print("inbox/ is empty — nothing to do.")
         return 0
     client = genai.Client()
+    try:
+        image_models = sorted(m.name for m in client.models.list() if "image" in m.name)
+        print(f"model in use: {MODEL}")
+        print("image models available:", ", ".join(image_models) or "(none listed)")
+    except Exception as e:
+        print(f"could not list models: {e}")
     failed = 0
     for photo in photos:
         print(f"• {photo.name}")
@@ -91,7 +97,7 @@ def main() -> int:
         else:
             failed += 1
     print(f"done: {len(photos) - failed} ok, {failed} failed (failed ones stay in inbox/)")
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
