@@ -23,11 +23,11 @@ Photos that failed stay in `inbox/` — re-run with **Actions → retouch → Ru
 - **Settings → Secrets and variables → Actions → Secrets → New repository secret**:
   `GEMINI_API_KEY` = a key from [Google AI Studio](https://aistudio.google.com) (🔑 → **Create API key**).
 - Optional, same page, **Variables** tab: `GEMINI_IMAGE_MODEL` to use another model
-  (default `gemini-2.5-flash-image`; every run prints the image models available to your key).
+  (default `gemini-3.1-flash-image`; every run prints the image models available to your key).
 
 ## How it works
 
 - `.github/workflows/retouch.yml` runs on every push that touches `inbox/`, or manually.
 - `scripts/retouch.py` sends each photo plus its instruction to the Gemini API, saves the returned image and moves the original.
-- Cost: Gemini API pricing per generated image (a few cents per photo).
+- Cost: image models have **no free-tier quota** — billing must be enabled for the key's project (AI Studio → 🔑 → project → Set up billing). Then it is a few cents per photo.
 - The model may return a lower resolution than the original, and generative retouching can subtly alter a face — check the results.

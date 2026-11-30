@@ -8,7 +8,7 @@ For every image in inbox/:
 
 Environment:
   GEMINI_API_KEY      required, from https://aistudio.google.com
-  GEMINI_IMAGE_MODEL  optional, default gemini-2.5-flash-image
+  GEMINI_IMAGE_MODEL  optional, default gemini-3.1-flash-image
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ except ImportError:
 ROOT = Path(__file__).resolve().parent.parent
 INBOX, OUTBOX, DONE = ROOT / "inbox", ROOT / "outbox", ROOT / "done"
 DEFAULT_PROMPT = ROOT / "prompt.md"
-MODEL = os.environ.get("GEMINI_IMAGE_MODEL") or "gemini-2.5-flash-image"  # empty repo var -> default
+MODEL = os.environ.get("GEMINI_IMAGE_MODEL") or "gemini-3.1-flash-image"  # empty repo var -> default
 EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 
 
@@ -86,8 +86,14 @@ def main() -> int:
         print(f"• {photo.name}")
         try:
             ok = retouch(client, photo)
-        except Exception as e:  # network, quota, safety block …
-            print(f"  ✗ {type(e).__name__}: {e}")
+        except Exception as e:  # network, quota, safety block ...
+            msg = str(e)
+            if "RESOURCE_EXHAUSTED" in msg or " 429" in msg:
+                print("  ✗ quota exceeded (429). Free tier has no image quota: enable billing for the")
+                print("    key's project in AI Studio, then re-run. Stopping to avoid more failed calls.")
+                failed += len(photos) - photos.index(photo)
+                break
+            print(f"  ✗ {type(e).__name__}: {msg[:300]}")
             ok = False
         if ok:
             shutil.move(photo, DONE / photo.name)
