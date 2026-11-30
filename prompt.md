@@ -6,6 +6,7 @@ Retouch ONLY the teeth and mouth of the man who needs fixing
   otherwise natural, slightly warm ivory, like healthy teeth of a man in his fifties — NOT bright white, NOT bleached,
   no glow; the teeth must be a little darker and warmer than the whites of the eyes and match the photo's lighting.
 
+Do not change the shape, size or length of any tooth (no pointed or enlarged canines).
 Keep the exact lip position, mouth opening and size of the smile — do not show more teeth than in the original
 and do not change the expression.
 Change nothing else: keep the shape of the teeth, the face, other people, the background, the framing and the colours exactly as in the original.
